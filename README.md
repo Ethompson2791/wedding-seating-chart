@@ -13,6 +13,7 @@ A drag-and-drop seating chart planner that runs entirely in your browser. No acc
   - Drag a **party heading** (for example "Collins Family") onto a table to seat the whole party together.
   - Drag a guest back to the list, or double-click their seat, to unseat them.
 - **Color-coded parties:** everyone in a party shares a color, so split-up groups stand out.
+- **Sort the guest list** by first or last name (shown as "Collins, Avery"), grouped by party or as one list.
 - **Search:** filters the guest list and highlights matching seated guests in gold.
 - **Saves automatically** in your browser. Use **Save file** / **Open file** to back up or move to another computer.
 - **Export CSV** (Room, Table, Seat, Guest, Party, Meal, Notes) for the caterer or escort cards, and **Print** for a paper copy (one room per page).

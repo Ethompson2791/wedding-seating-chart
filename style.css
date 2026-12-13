@@ -117,6 +117,11 @@ h1 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0; le
 #addGuest #newGroup { width: 80px; }
 #search { width: 100%; }
 
+.list-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.list-tools label { display: flex; align-items: center; gap: 6px; }
+.list-tools .check { align-items: center; }
+.list-tools select { font: inherit; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+
 .un-head { margin: 4px 0 0; font-size: 14px; font-family: var(--serif); font-weight: 600; }
 .un-head span { color: var(--muted); font-weight: 400; font-family: var(--sans); font-size: 12px; }
 

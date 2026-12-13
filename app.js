@@ -20,7 +20,11 @@ let state = loadState();
 /* ======================= Persistence ======================= */
 
 function defaultState() {
-  return { settings: { rooms: 1, tables: 10, seats: 8, sheetUrl: '' }, rooms: [], guests: [] };
+  return {
+    settings: { rooms: 1, tables: 10, seats: 8, sheetUrl: '', sortBy: 'first', groupByParty: true },
+    rooms: [],
+    guests: [],
+  };
 }
 
 function loadState() {
@@ -74,6 +78,33 @@ function groupColor(group) {
 function guestTip(g) {
   return [g.name, g.group && `Party: ${g.group}`, g.meal && `Meal: ${g.meal}`, g.notes && `Notes: ${g.notes}`]
     .filter(Boolean).join('\n');
+}
+
+const NAME_SUFFIX = /^(jr|sr|ii|iii|iv|v|md|phd|esq)\.?$/i;
+
+/** Split "Mary Ann Smith Jr." into { first: "Mary Ann", last: "Smith", suffix: "Jr." }. */
+function splitName(name) {
+  const parts = name.trim().split(/\s+/);
+  let suffix = '';
+  if (parts.length > 2 && NAME_SUFFIX.test(parts[parts.length - 1])) suffix = parts.pop();
+  const last = parts.length > 1 ? parts.pop() : '';
+  return { first: parts.join(' '), last, suffix };
+}
+
+/** Name as shown in the guest list: "Smith, Mary Ann" when sorting by last name. */
+function listName(g) {
+  if (state.settings.sortBy !== 'last') return g.name;
+  const { first, last, suffix } = splitName(g.name);
+  return last ? `${last}, ${first}${suffix ? ` ${suffix}` : ''}` : first;
+}
+
+function compareGuests(a, b) {
+  const key = (g) => {
+    if (state.settings.sortBy !== 'last') return g.name;
+    const { first, last } = splitName(g.name);
+    return `${last || first} ${first}`;
+  };
+  return key(a).localeCompare(key(b), undefined, { sensitivity: 'base' });
 }
 
 function nextTableNumber() {
@@ -371,24 +402,25 @@ function renderSidebar(seated, q) {
     return;
   }
 
+  const byParty = state.settings.groupByParty;
   const groups = new Map();
   for (const g of shown) {
-    const key = g.group || '';
+    const key = byParty ? g.group || '' : null; // null = one flat list
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(g);
   }
-  const keys = [...groups.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+  const keys = [...groups.keys()].sort((a, b) => (a === '') - (b === '') || String(a).localeCompare(String(b)));
 
   $('#unassigned').innerHTML = keys.map((key) => {
-    const list = groups.get(key).sort((a, b) => a.name.localeCompare(b.name));
-    const head = key
+    const list = groups.get(key).sort(compareGuests);
+    const head = key === null ? '' : key
       ? `<div class="party-head" draggable="true" data-group="${esc(key)}" title="Drag onto a table to seat this whole party">
            <span class="dot" style="--c:${groupColor(key)}"></span>${esc(key)} · ${list.length}
            <span class="hint">drag whole party</span></div>`
       : `<div class="party-head"><span class="dot"></span>No party · ${list.length}</div>`;
     const chips = list.map((g) => `
       <div class="chip" draggable="true" data-guest="${g.id}" title="${esc(guestTip(g))}" style="--c:${groupColor(g.group)}">
-        <span class="dot"></span><span class="cname">${esc(g.name)}</span>
+        <span class="dot"></span><span class="cname">${esc(listName(g))}</span>
         ${g.meal ? `<span class="meta">${esc(g.meal)}</span>` : ''}
         <button class="x" data-action="del-guest" data-id="${g.id}" title="Remove guest">×</button>
       </div>`).join('');
@@ -632,6 +664,9 @@ $('#addGuest').addEventListener('submit', (e) => {
 
 $('#search').addEventListener('input', render);
 
+$('#sortBy').addEventListener('change', (e) => { state.settings.sortBy = e.target.value; render(); });
+$('#groupByParty').addEventListener('change', (e) => { state.settings.groupByParty = e.target.checked; render(); });
+
 $('#exportCsv').addEventListener('click', exportCsv);
 
 $('#saveFile').addEventListener('click', () => {
@@ -669,6 +704,8 @@ function syncSetupInputs() {
   $('#nTables').value = state.settings.tables;
   $('#nSeats').value = state.settings.seats;
   $('#sheetUrl').value = state.settings.sheetUrl || '';
+  $('#sortBy').value = state.settings.sortBy;
+  $('#groupByParty').checked = state.settings.groupByParty;
 }
 
 /* ======================= Start ======================= */

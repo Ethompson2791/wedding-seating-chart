@@ -56,6 +56,16 @@
 
       <input id="search" type="search" placeholder="Search guests (also highlights seats)…">
 
+      <div class="list-tools">
+        <label>Sort by
+          <select id="sortBy">
+            <option value="first">First name</option>
+            <option value="last">Last name</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="groupByParty"> Group by party</label>
+      </div>
+
       <h3 class="un-head">Unassigned <span id="unCount"></span></h3>
       <div id="unassigned" class="dropzone"></div>
     </aside>
