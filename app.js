@@ -690,7 +690,83 @@ $('#openFile').addEventListener('change', async (e) => {
   }
 });
 
-$('#printBtn').addEventListener('click', () => window.print());
+/* ---------- Print / PDF ---------- */
+
+function mealSummary(guests) {
+  const counts = new Map();
+  for (const g of guests) {
+    const meal = g.meal || 'No choice';
+    counts.set(meal, (counts.get(meal) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => (a[0] === 'No choice') - (b[0] === 'No choice') || b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([meal, n]) => `${esc(meal)} <b>${n}</b>`).join(' · ');
+}
+
+const PL_COLS = '<colgroup><col class="c-seat"><col class="c-guest"><col class="c-meal"><col></colgroup>';
+
+/** Part 2 of the printout: each table's guests in seat order (seat 1 = 12 o'clock, then clockwise). */
+function renderPrintList() {
+  const gmap = new Map(state.guests.map((g) => [g.id, g]));
+  const seatedGuests = allTables().flatMap((t) => t.seats).filter(Boolean).map((id) => gmap.get(id)).filter(Boolean);
+  const multiRoom = state.rooms.length > 1;
+
+  let html = `<header class="pl-header">
+      <h2>Seating List</h2>
+      <p>Guests are listed clockwise, starting with seat 1 at 12 o’clock.</p>
+      ${seatedGuests.length ? `<p class="pl-totals">Dinner totals (${seatedGuests.length} seated): ${mealSummary(seatedGuests)}</p>` : ''}
+    </header>`;
+
+  for (const room of state.rooms) {
+    if (multiRoom) html += `<h3 class="pl-room">${esc(room.name)}</h3>`;
+    html += '<div class="pl-tables">';
+    for (const table of room.tables) {
+      const guests = table.seats.map((id) => id && gmap.get(id)).filter(Boolean);
+      const rows = table.seats.map((id, i) => {
+        const g = id && gmap.get(id);
+        if (!g) return `<tr class="pl-empty"><td>${i + 1}</td><td colspan="3">empty seat</td></tr>`;
+        return `<tr><td>${i + 1}</td><td>${esc(g.name)}</td><td>${esc(g.meal)}</td><td>${esc(g.notes)}</td></tr>`;
+      }).join('');
+      html += `<div class="pl-table">
+        <div class="pl-thead">
+          <h4>${esc(table.name)}</h4>
+          <span>${guests.length}/${table.seats.length} seated${guests.length ? ` · ${mealSummary(guests)}` : ''}</span>
+        </div>
+        ${guests.length ? `<table>${PL_COLS}
+          <thead><tr><th>Seat</th><th>Guest</th><th>Dinner</th><th>Notes</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>` : '<p class="pl-none">No one seated yet.</p>'}
+      </div>`;
+    }
+    html += '</div>';
+  }
+
+  const seated = seatedIds();
+  const unassigned = state.guests.filter((g) => !seated.has(g.id)).sort(compareGuests);
+  if (unassigned.length) {
+    html += `<div class="pl-table pl-unassigned">
+      <div class="pl-thead"><h4>Not yet seated</h4><span>${unassigned.length} guests</span></div>
+      <table>${PL_COLS}<thead><tr><th></th><th>Guest</th><th>Dinner</th><th>Notes</th></tr></thead><tbody>
+      ${unassigned.map((g) => `<tr><td></td><td>${esc(g.name)}</td><td>${esc(g.meal)}</td><td>${esc(g.notes)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+  $('#printList').innerHTML = html;
+}
+
+let savedTitle = null;
+window.addEventListener('beforeprint', () => {
+  renderPrintList(); // also covers Ctrl+P
+  savedTitle = document.title;
+  document.title = `Seating Chart ${new Date().toISOString().slice(0, 10)}`; // default PDF file name
+});
+window.addEventListener('afterprint', () => {
+  if (savedTitle) document.title = savedTitle;
+});
+
+$('#printBtn').addEventListener('click', () => {
+  if (!state.rooms.length) return toast('Build your tables first.', true);
+  window.print();
+});
 
 $('#resetBtn').addEventListener('click', () => {
   if (!confirm('Erase all rooms, tables and guests? (Tip: use “Save file” first to keep a backup.)')) return;

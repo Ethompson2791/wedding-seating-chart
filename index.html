@@ -16,7 +16,7 @@
       <button id="exportCsv" title="Download seating assignments as a CSV (opens in Excel / Google Sheets)">Export CSV</button>
       <button id="saveFile" title="Save the whole chart to a file you can reopen later">Save file</button>
       <label class="btn" title="Open a chart saved with “Save file”">Open file<input type="file" id="openFile" accept=".json,application/json" hidden></label>
-      <button id="printBtn">Print</button>
+      <button id="printBtn" title="Print the table layout plus a seating list per table. Choose “Save as PDF” in the print dialog to get a PDF.">Print / PDF</button>
       <button id="resetBtn" class="danger">Reset</button>
     </div>
   </header>
@@ -72,6 +72,9 @@
 
     <section id="rooms"></section>
   </main>
+
+  <!-- Only visible when printing: part 2, the per-table seating list -->
+  <section id="printList" aria-hidden="true"></section>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
