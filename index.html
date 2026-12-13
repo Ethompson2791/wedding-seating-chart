@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wedding Seating Chart</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <h1>Seating Chart</h1>
+      <div id="stats" class="stats"></div>
+    </div>
+    <div class="actions">
+      <button id="exportCsv" title="Download seating assignments as a CSV (opens in Excel / Google Sheets)">Export CSV</button>
+      <button id="saveFile" title="Save the whole chart to a file you can reopen later">Save file</button>
+      <label class="btn" title="Open a chart saved with “Save file”">Open file<input type="file" id="openFile" accept=".json,application/json" hidden></label>
+      <button id="printBtn">Print</button>
+      <button id="resetBtn" class="danger">Reset</button>
+    </div>
+  </header>
+
+  <section id="setup">
+    <label>Rooms <input type="number" id="nRooms" min="1" max="20"></label>
+    <label>Tables per room <input type="number" id="nTables" min="1" max="100"></label>
+    <label>Seats per table <input type="number" id="nSeats" min="1" max="30"></label>
+    <button id="buildBtn" class="primary">Build tables</button>
+    <button id="addRoomBtn">+ Add room</button>
+    <span class="muted">Rebuilding keeps guests at the same table and seat where they still fit.</span>
+  </section>
+
+  <main id="main">
+    <aside id="sidebar">
+      <details id="importBox" open>
+        <summary>Import guests</summary>
+        <label for="sheetUrl" class="lbl">Google Sheet link</label>
+        <input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/…">
+        <label class="check"><input type="checkbox" id="syncRemove"> Remove guests who are no longer in the sheet</label>
+        <button id="loadSheet" class="primary wide">Import from Google Sheets</button>
+        <div class="or">or</div>
+        <label class="btn wide">Upload a CSV file<input type="file" id="csvFile" accept=".csv,text/csv" hidden></label>
+        <p class="help">
+          Share the sheet as <b>“Anyone with the link → Viewer”</b>, then paste its link.
+          One guest per row. Columns: <b>Name</b> (or <b>First</b> + <b>Last</b>), and optionally
+          <b>Party</b>, <b>Meal</b>, <b>Notes</b>. Importing again updates the list without moving anyone already seated.
+        </p>
+      </details>
+
+      <form id="addGuest" autocomplete="off">
+        <input id="newName" placeholder="Add a guest…">
+        <input id="newGroup" placeholder="Party" list="partyList">
+        <button type="submit">Add</button>
+        <datalist id="partyList"></datalist>
+      </form>
+
+      <input id="search" type="search" placeholder="Search guests (also highlights seats)…">
+
+      <h3 class="un-head">Unassigned <span id="unCount"></span></h3>
+      <div id="unassigned" class="dropzone"></div>
+    </aside>
+
+    <section id="rooms"></section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
